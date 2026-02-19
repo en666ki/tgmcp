@@ -7,9 +7,9 @@ import (
 	"os"
 	"strings"
 
+	"github.com/en666ki/tgmcp/internal/telegram"
 	"github.com/gotd/td/telegram/auth"
 	"github.com/gotd/td/tg"
-	"github.com/en666ki/tgmcp/internal/telegram"
 )
 
 // RunAuth performs interactive authentication via stdin.

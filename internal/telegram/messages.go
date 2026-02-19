@@ -214,10 +214,10 @@ func (c *Client) extractMessages(ctx context.Context, resp tg.MessagesMessagesCl
 
 func (c *Client) messageInfoFromMsg(ctx context.Context, msg *tg.Message) MessageInfo {
 	info := MessageInfo{
-		ID:      msg.ID,
-		Time:    formatTime(msg.Date),
-		Text:    msg.Message,
-		Edited:  msg.EditDate != 0,
+		ID:     msg.ID,
+		Time:   formatTime(msg.Date),
+		Text:   msg.Message,
+		Edited: msg.EditDate != 0,
 	}
 
 	if msg.ReplyTo != nil {

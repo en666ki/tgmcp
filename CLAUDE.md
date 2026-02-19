@@ -1,4 +1,4 @@
-# mcptg — MCP Server for Telegram (MTProto)
+# tgmcp — MCP Server for Telegram (MTProto)
 
 Full-featured Go MCP server providing AI agents (Claude Code, Cursor, etc.) with complete Telegram user account access via MTProto protocol.
 
@@ -141,18 +141,18 @@ mcptg/
 
 ```bash
 # Build
-go build -o mcptg .
+go build -o tgmcp .
 
 # Authenticate (first time only)
-TELEGRAM_APP_ID=... TELEGRAM_APP_HASH=... ./mcptg auth
+TELEGRAM_APP_ID=... TELEGRAM_APP_HASH=... ./tgmcp auth
 
 # Run MCP server (stdio)
-TELEGRAM_APP_ID=... TELEGRAM_APP_HASH=... ./mcptg
+TELEGRAM_APP_ID=... TELEGRAM_APP_HASH=... ./tgmcp
 
 # Claude Code config (~/.claude/settings.json):
 # "mcpServers": {
 #   "telegram": {
-#     "command": "/path/to/mcptg",
+#     "command": "tgmcp",
 #     "env": { "TELEGRAM_APP_ID": "...", "TELEGRAM_APP_HASH": "..." }
 #   }
 # }

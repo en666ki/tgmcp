@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/en666ki/tgmcp/internal/config"
 	"github.com/gotd/contrib/middleware/floodwait"
 	"github.com/gotd/contrib/middleware/ratelimit"
 	"github.com/gotd/td/session"
@@ -14,7 +15,6 @@ import (
 	"github.com/gotd/td/telegram/message"
 	"github.com/gotd/td/telegram/peers"
 	"github.com/gotd/td/tg"
-	"github.com/en666ki/tgmcp/internal/config"
 	"golang.org/x/time/rate"
 )
 
