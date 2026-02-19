@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kchernyshov/mcptg/internal/telegram"
+	"github.com/en666ki/tgmcp/internal/telegram"
 	"github.com/mark3labs/mcp-go/client"
 	"github.com/mark3labs/mcp-go/client/transport"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -101,7 +101,7 @@ func TestToolsList(t *testing.T) {
 	}
 
 	expectedTools := []string{
-		"list_dialogs", "get_messages", "send_message", "edit_message",
+		"list_dialogs", "get_messages", "get_chat_summary", "send_message", "edit_message",
 		"delete_messages", "forward_messages", "search_messages",
 		"mark_as_read", "get_unread_messages",
 		"resolve_username", "get_user_info",
@@ -126,8 +126,8 @@ func TestToolsList(t *testing.T) {
 func TestListDialogs(t *testing.T) {
 	mock := newMockAPI()
 	mock.dialogs = []telegram.DialogInfo{
-		{ID: 1, Type: "user", Title: "Alice", UnreadCount: 3},
-		{ID: 2, Type: "channel", Title: "News", UnreadCount: 0},
+		{ID: 1, Type: "user", Title: "Alice", Unread: 3},
+		{ID: 2, Type: "channel", Title: "News", Unread: 0},
 	}
 	c := setupTest(t, mock)
 
@@ -149,8 +149,8 @@ func TestListDialogs(t *testing.T) {
 func TestListDialogsUnreadOnly(t *testing.T) {
 	mock := newMockAPI()
 	mock.dialogs = []telegram.DialogInfo{
-		{ID: 1, Type: "user", Title: "Alice", UnreadCount: 3},
-		{ID: 2, Type: "channel", Title: "News", UnreadCount: 0},
+		{ID: 1, Type: "user", Title: "Alice", Unread: 3},
+		{ID: 2, Type: "channel", Title: "News", Unread: 0},
 	}
 	c := setupTest(t, mock)
 
@@ -169,8 +169,8 @@ func TestListDialogsUnreadOnly(t *testing.T) {
 func TestGetMessages(t *testing.T) {
 	mock := newMockAPI()
 	mock.messages[123] = []telegram.MessageInfo{
-		{ID: 1, Text: "hello", Date: 1700000000},
-		{ID: 2, Text: "world", Date: 1700000001},
+		{ID: 1, Text: "hello"},
+		{ID: 2, Text: "world"},
 	}
 	c := setupTest(t, mock)
 
@@ -431,8 +431,8 @@ func TestMarkAsRead(t *testing.T) {
 func TestGetUnreadMessages(t *testing.T) {
 	mock := newMockAPI()
 	mock.dialogs = []telegram.DialogInfo{
-		{ID: 1, Type: "user", Title: "Alice", UnreadCount: 2},
-		{ID: 2, Type: "user", Title: "Bob", UnreadCount: 0},
+		{ID: 1, Type: "user", Title: "Alice", Unread: 2},
+		{ID: 2, Type: "user", Title: "Bob", Unread: 0},
 	}
 	mock.messages[1] = []telegram.MessageInfo{
 		{ID: 10, Text: "unread 1"},

@@ -10,12 +10,12 @@ import (
 
 // DialogInfo is a simplified representation of a Telegram dialog.
 type DialogInfo struct {
-	ID          int64  `json:"id"`
-	Type        string `json:"type"`
-	Title       string `json:"title"`
-	UnreadCount int    `json:"unread_count"`
-	LastMessage string `json:"last_message,omitempty"`
-	LastDate    int    `json:"last_date,omitempty"`
+	ID      int64  `json:"id"`
+	Type    string `json:"type"`
+	Title   string `json:"title"`
+	Unread  int    `json:"unread,omitempty"`
+	LastMsg string `json:"last_msg,omitempty"`
+	LastAt  string `json:"last_at,omitempty"`
 }
 
 // ListDialogs returns a list of dialogs with optional filtering.
@@ -52,7 +52,7 @@ func (c *Client) ListDialogs(ctx context.Context, limit int, unreadOnly bool) ([
 
 func (c *Client) dialogInfoFromElem(_ context.Context, elem dialogs.Elem, d *tg.Dialog) DialogInfo {
 	info := DialogInfo{
-		UnreadCount: d.UnreadCount,
+		Unread: d.UnreadCount,
 	}
 
 	// Extract ID and type from InputPeerClass
@@ -84,8 +84,8 @@ func (c *Client) dialogInfoFromElem(_ context.Context, elem dialogs.Elem, d *tg.
 	}
 
 	if msg, ok := elem.Last.(*tg.Message); ok {
-		info.LastMessage = truncate(msg.Message, 200)
-		info.LastDate = msg.Date
+		info.LastMsg = truncate(msg.Message, 100)
+		info.LastAt = formatTime(msg.Date)
 	}
 
 	return info

@@ -1,4 +1,4 @@
-module github.com/kchernyshov/mcptg
+module github.com/en666ki/tgmcp
 
 go 1.25.6
 

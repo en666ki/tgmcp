@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/kchernyshov/mcptg/internal/telegram"
+	"github.com/en666ki/tgmcp/internal/telegram"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -216,6 +216,41 @@ func registerMessageTools(s *server.MCPServer, tg telegram.TelegramAPI) {
 				return errResult("failed to forward messages: %v", err)
 			}
 			return mcp.NewToolResultText(fmt.Sprintf("Forwarded %d messages", len(ids))), nil
+		},
+	)
+
+	// get_chat_summary
+	s.AddTool(
+		mcp.NewTool("get_chat_summary",
+			mcp.WithDescription("Get a compact plain-text summary of recent messages in a chat. Much more token-efficient than get_messages."),
+			mcp.WithNumber("chat_id",
+				mcp.Required(),
+				mcp.Description("Chat/channel/user ID"),
+			),
+			mcp.WithString("chat_type",
+				mcp.Description("Type of chat: user, chat, channel, supergroup"),
+				mcp.Enum("user", "chat", "channel", "supergroup"),
+			),
+			mcp.WithNumber("limit",
+				mcp.Description("Number of messages (default 30, max 100)"),
+			),
+		),
+		func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			chatID := int64(req.GetFloat("chat_id", 0))
+			if chatID == 0 {
+				return errResult("chat_id is required")
+			}
+			chatType := req.GetString("chat_type", "")
+			limit := int(req.GetFloat("limit", 30))
+			if limit <= 0 || limit > 100 {
+				limit = 30
+			}
+
+			summary, err := tg.ChatSummary(ctx, chatID, chatType, limit)
+			if err != nil {
+				return errResult("failed to get chat summary: %v", err)
+			}
+			return mcp.NewToolResultText(summary), nil
 		},
 	)
 

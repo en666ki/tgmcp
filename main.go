@@ -8,10 +8,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/kchernyshov/mcptg/internal/auth"
-	"github.com/kchernyshov/mcptg/internal/config"
-	mcpserver "github.com/kchernyshov/mcptg/internal/mcp"
-	"github.com/kchernyshov/mcptg/internal/telegram"
+	"github.com/en666ki/tgmcp/internal/auth"
+	"github.com/en666ki/tgmcp/internal/config"
+	mcpserver "github.com/en666ki/tgmcp/internal/mcp"
+	"github.com/en666ki/tgmcp/internal/telegram"
 	"github.com/mark3labs/mcp-go/server"
 )
 

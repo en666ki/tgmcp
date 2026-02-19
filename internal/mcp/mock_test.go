@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/kchernyshov/mcptg/internal/telegram"
+	"github.com/en666ki/tgmcp/internal/telegram"
 )
 
 // mockAPI implements telegram.TelegramAPI for testing.
@@ -84,7 +84,7 @@ func (m *mockAPI) ListDialogs(_ context.Context, limit int, unreadOnly bool) ([]
 	if unreadOnly {
 		var filtered []telegram.DialogInfo
 		for _, d := range result {
-			if d.UnreadCount > 0 {
+			if d.Unread > 0 {
 				filtered = append(filtered, d)
 			}
 		}
@@ -112,7 +112,7 @@ func (m *mockAPI) SendMessage(_ context.Context, peerID int64, peerType string, 
 		return nil, m.errSendMessage
 	}
 	m.sendCalls = append(m.sendCalls, sendCall{peerID, peerType, text, replyTo})
-	return &telegram.MessageInfo{ID: 1000, Date: 1700000000, Text: text}, nil
+	return &telegram.MessageInfo{ID: 1000, Time: "14.11 22:13", Text: text}, nil
 }
 
 func (m *mockAPI) EditMessage(_ context.Context, peerID int64, peerType string, msgID int, newText string) error {
@@ -196,6 +196,18 @@ func (m *mockAPI) GetSelf(_ context.Context) (*telegram.UserInfo, error) {
 		return nil, m.errGetSelf
 	}
 	return m.self, nil
+}
+
+func (m *mockAPI) ChatSummary(_ context.Context, peerID int64, _ string, limit int) (string, error) {
+	msgs := m.messages[peerID]
+	if limit > 0 && len(msgs) > limit {
+		msgs = msgs[:limit]
+	}
+	var result string
+	for _, msg := range msgs {
+		result += fmt.Sprintf("[%s] %s (#%d): %s\n", msg.Time, msg.From, msg.ID, msg.Text)
+	}
+	return result, nil
 }
 
 func contains(s, substr string) bool {

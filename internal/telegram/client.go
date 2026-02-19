@@ -14,7 +14,7 @@ import (
 	"github.com/gotd/td/telegram/message"
 	"github.com/gotd/td/telegram/peers"
 	"github.com/gotd/td/tg"
-	"github.com/kchernyshov/mcptg/internal/config"
+	"github.com/en666ki/tgmcp/internal/config"
 	"golang.org/x/time/rate"
 )
 

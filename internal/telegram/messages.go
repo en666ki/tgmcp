@@ -5,19 +5,20 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math/big"
+	"strings"
+	"time"
 
 	"github.com/gotd/td/tg"
 )
 
 // MessageInfo is a simplified representation of a Telegram message.
 type MessageInfo struct {
-	ID       int    `json:"id"`
-	Date     int    `json:"date"`
-	FromID   int64  `json:"from_id,omitempty"`
-	FromName string `json:"from_name,omitempty"`
-	Text     string `json:"text"`
-	ReplyTo  int    `json:"reply_to,omitempty"`
-	EditDate int    `json:"edit_date,omitempty"`
+	ID      int    `json:"id"`
+	Time    string `json:"ts"`
+	From    string `json:"from,omitempty"`
+	Text    string `json:"text,omitempty"`
+	ReplyTo int    `json:"reply,omitempty"`
+	Edited  bool   `json:"edited,omitempty"`
 }
 
 // GetMessages retrieves message history from a chat.
@@ -36,7 +37,7 @@ func (c *Client) GetMessages(ctx context.Context, peerID int64, peerType string,
 		return nil, fmt.Errorf("get messages: %w", err)
 	}
 
-	return extractMessages(resp)
+	return c.extractMessages(ctx, resp)
 }
 
 // SendMessage sends a text message to a chat.
@@ -60,7 +61,7 @@ func (c *Client) SendMessage(ctx context.Context, peerID int64, peerType string,
 		return nil, fmt.Errorf("send message: %w", err)
 	}
 
-	return extractSentMessage(updates)
+	return c.extractSentMessage(ctx, updates)
 }
 
 // EditMessage edits an existing message.
@@ -142,7 +143,7 @@ func (c *Client) SearchMessages(ctx context.Context, peerID int64, peerType stri
 		if err != nil {
 			return nil, fmt.Errorf("global search: %w", err)
 		}
-		return extractMessages(resp)
+		return c.extractMessages(ctx, resp)
 	}
 
 	inputPeer, err := c.resolveInputPeer(ctx, peerID, peerType)
@@ -159,7 +160,7 @@ func (c *Client) SearchMessages(ctx context.Context, peerID int64, peerType stri
 	if err != nil {
 		return nil, fmt.Errorf("search: %w", err)
 	}
-	return extractMessages(resp)
+	return c.extractMessages(ctx, resp)
 }
 
 // MarkAsRead marks all messages in a chat as read.
@@ -187,7 +188,7 @@ func (c *Client) MarkAsRead(ctx context.Context, peerID int64, peerType string) 
 	return err
 }
 
-func extractMessages(resp tg.MessagesMessagesClass) ([]MessageInfo, error) {
+func (c *Client) extractMessages(ctx context.Context, resp tg.MessagesMessagesClass) ([]MessageInfo, error) {
 	var tgMsgs []tg.MessageClass
 	switch r := resp.(type) {
 	case *tg.MessagesMessages:
@@ -206,17 +207,17 @@ func extractMessages(resp tg.MessagesMessagesClass) ([]MessageInfo, error) {
 		if !ok {
 			continue
 		}
-		result = append(result, messageInfoFromMsg(msg))
+		result = append(result, c.messageInfoFromMsg(ctx, msg))
 	}
 	return result, nil
 }
 
-func messageInfoFromMsg(msg *tg.Message) MessageInfo {
+func (c *Client) messageInfoFromMsg(ctx context.Context, msg *tg.Message) MessageInfo {
 	info := MessageInfo{
-		ID:       msg.ID,
-		Date:     msg.Date,
-		Text:     msg.Message,
-		EditDate: msg.EditDate,
+		ID:      msg.ID,
+		Time:    formatTime(msg.Date),
+		Text:    msg.Message,
+		Edited:  msg.EditDate != 0,
 	}
 
 	if msg.ReplyTo != nil {
@@ -226,25 +227,74 @@ func messageInfoFromMsg(msg *tg.Message) MessageInfo {
 	}
 
 	if from, ok := msg.FromID.(*tg.PeerUser); ok {
-		info.FromID = from.UserID
+		if c.peers != nil {
+			if u, err := c.peers.ResolveUserID(ctx, from.UserID); err == nil {
+				info.From = formatUserName(u.Raw())
+			} else {
+				info.From = fmt.Sprintf("user:%d", from.UserID)
+			}
+		} else {
+			info.From = fmt.Sprintf("user:%d", from.UserID)
+		}
 	}
 
 	return info
 }
 
-func extractSentMessage(updates tg.UpdatesClass) (*MessageInfo, error) {
+// ChatSummary returns a compact plain-text summary of recent messages.
+func (c *Client) ChatSummary(ctx context.Context, peerID int64, peerType string, limit int) (string, error) {
+	msgs, err := c.GetMessages(ctx, peerID, peerType, limit, 0)
+	if err != nil {
+		return "", err
+	}
+
+	var b strings.Builder
+	// Messages are newest-first, reverse for chronological order.
+	for i := len(msgs) - 1; i >= 0; i-- {
+		m := msgs[i]
+		from := m.From
+		if from == "" {
+			from = "?"
+		}
+		text := m.Text
+		if len([]rune(text)) > 150 {
+			text = string([]rune(text)[:150]) + "..."
+		}
+		replyPart := ""
+		if m.ReplyTo > 0 {
+			replyPart = fmt.Sprintf(" [>%d]", m.ReplyTo)
+		}
+		editPart := ""
+		if m.Edited {
+			editPart = " *"
+		}
+		fmt.Fprintf(&b, "[%s] %s (#%d%s%s): %s\n", m.Time, from, m.ID, replyPart, editPart, text)
+	}
+	return b.String(), nil
+}
+
+func formatTime(unixTime int) string {
+	t := time.Unix(int64(unixTime), 0)
+	now := time.Now()
+	if t.Year() == now.Year() && t.YearDay() == now.YearDay() {
+		return t.Format("15:04")
+	}
+	return t.Format("02.01 15:04")
+}
+
+func (c *Client) extractSentMessage(ctx context.Context, updates tg.UpdatesClass) (*MessageInfo, error) {
 	switch u := updates.(type) {
 	case *tg.Updates:
 		for _, upd := range u.Updates {
 			if newMsg, ok := upd.(*tg.UpdateNewMessage); ok {
 				if msg, ok := newMsg.Message.(*tg.Message); ok {
-					info := messageInfoFromMsg(msg)
+					info := c.messageInfoFromMsg(ctx, msg)
 					return &info, nil
 				}
 			}
 			if newMsg, ok := upd.(*tg.UpdateNewChannelMessage); ok {
 				if msg, ok := newMsg.Message.(*tg.Message); ok {
-					info := messageInfoFromMsg(msg)
+					info := c.messageInfoFromMsg(ctx, msg)
 					return &info, nil
 				}
 			}
@@ -252,7 +302,7 @@ func extractSentMessage(updates tg.UpdatesClass) (*MessageInfo, error) {
 	case *tg.UpdateShortSentMessage:
 		info := MessageInfo{
 			ID:   u.ID,
-			Date: u.Date,
+			Time: formatTime(u.Date),
 		}
 		return &info, nil
 	}

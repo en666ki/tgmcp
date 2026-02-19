@@ -16,6 +16,7 @@ type TelegramAPI interface {
 	ResolveUsername(ctx context.Context, username string) (*UserInfo, error)
 	GetUserInfo(ctx context.Context, userID int64) (*UserInfo, error)
 	GetSelf(ctx context.Context) (*UserInfo, error)
+	ChatSummary(ctx context.Context, peerID int64, peerType string, limit int) (string, error)
 }
 
 // Compile-time check that *Client implements TelegramAPI.

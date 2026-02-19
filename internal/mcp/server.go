@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/kchernyshov/mcptg/internal/telegram"
+	"github.com/en666ki/tgmcp/internal/telegram"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -29,7 +29,7 @@ func NewServer(tg telegram.TelegramAPI) *server.MCPServer {
 
 // jsonResult marshals v to JSON and returns a text tool result.
 func jsonResult(v any) (*mcp.CallToolResult, error) {
-	data, err := json.MarshalIndent(v, "", "  ")
+	data, err := json.Marshal(v)
 	if err != nil {
 		return nil, fmt.Errorf("marshal result: %w", err)
 	}

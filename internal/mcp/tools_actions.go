@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/kchernyshov/mcptg/internal/telegram"
+	"github.com/en666ki/tgmcp/internal/telegram"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -82,7 +82,7 @@ func registerActionTools(s *server.MCPServer, tg telegram.TelegramAPI) {
 
 			var results []unreadChat
 			for _, d := range dialogs {
-				msgLimit := d.UnreadCount
+				msgLimit := d.Unread
 				if msgLimit > 20 {
 					msgLimit = 20
 				}

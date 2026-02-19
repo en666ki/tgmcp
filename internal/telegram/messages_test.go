@@ -1,30 +1,40 @@
 package telegram
 
 import (
+	"context"
 	"testing"
 
 	"github.com/gotd/td/tg"
 )
 
+// stubClient returns a Client with nil fields — sufficient for messageInfoFromMsg
+// which only uses peers.ResolveUserID (and gracefully handles errors).
+func stubClient() *Client {
+	return &Client{}
+}
+
 func TestMessageInfoFromMsg(t *testing.T) {
+	c := stubClient()
+	ctx := context.Background()
+
 	t.Run("basic message", func(t *testing.T) {
 		msg := &tg.Message{
 			ID:      123,
 			Date:    1700000000,
 			Message: "hello world",
 		}
-		info := messageInfoFromMsg(msg)
+		info := c.messageInfoFromMsg(ctx, msg)
 		if info.ID != 123 {
 			t.Errorf("ID = %d, want 123", info.ID)
 		}
-		if info.Date != 1700000000 {
-			t.Errorf("Date = %d, want 1700000000", info.Date)
+		if info.Time == "" {
+			t.Error("Time should not be empty")
 		}
 		if info.Text != "hello world" {
 			t.Errorf("Text = %q, want %q", info.Text, "hello world")
 		}
-		if info.FromID != 0 {
-			t.Errorf("FromID = %d, want 0", info.FromID)
+		if info.From != "" {
+			t.Errorf("From = %q, want empty", info.From)
 		}
 		if info.ReplyTo != 0 {
 			t.Errorf("ReplyTo = %d, want 0", info.ReplyTo)
@@ -38,22 +48,22 @@ func TestMessageInfoFromMsg(t *testing.T) {
 			Message: "reply",
 			ReplyTo: &tg.MessageReplyHeader{ReplyToMsgID: 123},
 		}
-		info := messageInfoFromMsg(msg)
+		info := c.messageInfoFromMsg(ctx, msg)
 		if info.ReplyTo != 123 {
 			t.Errorf("ReplyTo = %d, want 123", info.ReplyTo)
 		}
 	})
 
-	t.Run("message with from user", func(t *testing.T) {
+	t.Run("message with from user (unresolvable)", func(t *testing.T) {
 		msg := &tg.Message{
 			ID:      789,
 			Date:    1700000000,
 			Message: "from user",
 			FromID:  &tg.PeerUser{UserID: 42},
 		}
-		info := messageInfoFromMsg(msg)
-		if info.FromID != 42 {
-			t.Errorf("FromID = %d, want 42", info.FromID)
+		info := c.messageInfoFromMsg(ctx, msg)
+		if info.From != "user:42" {
+			t.Errorf("From = %q, want %q", info.From, "user:42")
 		}
 	})
 
@@ -64,9 +74,9 @@ func TestMessageInfoFromMsg(t *testing.T) {
 			Message:  "edited",
 			EditDate: 1700001000,
 		}
-		info := messageInfoFromMsg(msg)
-		if info.EditDate != 1700001000 {
-			t.Errorf("EditDate = %d, want 1700001000", info.EditDate)
+		info := c.messageInfoFromMsg(ctx, msg)
+		if !info.Edited {
+			t.Error("Edited = false, want true")
 		}
 	})
 
@@ -77,29 +87,31 @@ func TestMessageInfoFromMsg(t *testing.T) {
 			Message: "channel post",
 			FromID:  &tg.PeerChannel{ChannelID: 99},
 		}
-		info := messageInfoFromMsg(msg)
-		// PeerChannel is not PeerUser, so FromID should remain 0
-		if info.FromID != 0 {
-			t.Errorf("FromID = %d, want 0 (not a PeerUser)", info.FromID)
+		info := c.messageInfoFromMsg(ctx, msg)
+		if info.From != "" {
+			t.Errorf("From = %q, want empty (not a PeerUser)", info.From)
 		}
 	})
 }
 
 func TestExtractSentMessage(t *testing.T) {
+	c := stubClient()
+	ctx := context.Background()
+
 	t.Run("UpdateShortSentMessage", func(t *testing.T) {
 		updates := &tg.UpdateShortSentMessage{
 			ID:   555,
 			Date: 1700000000,
 		}
-		info, err := extractSentMessage(updates)
+		info, err := c.extractSentMessage(ctx, updates)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 		if info.ID != 555 {
 			t.Errorf("ID = %d, want 555", info.ID)
 		}
-		if info.Date != 1700000000 {
-			t.Errorf("Date = %d, want 1700000000", info.Date)
+		if info.Time == "" {
+			t.Error("Time should not be empty")
 		}
 	})
 
@@ -115,7 +127,7 @@ func TestExtractSentMessage(t *testing.T) {
 				},
 			},
 		}
-		info, err := extractSentMessage(updates)
+		info, err := c.extractSentMessage(ctx, updates)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -139,7 +151,7 @@ func TestExtractSentMessage(t *testing.T) {
 				},
 			},
 		}
-		info, err := extractSentMessage(updates)
+		info, err := c.extractSentMessage(ctx, updates)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -152,7 +164,7 @@ func TestExtractSentMessage(t *testing.T) {
 		updates := &tg.Updates{
 			Updates: []tg.UpdateClass{},
 		}
-		_, err := extractSentMessage(updates)
+		_, err := c.extractSentMessage(ctx, updates)
 		if err == nil {
 			t.Error("expected error for empty updates")
 		}
@@ -160,9 +172,16 @@ func TestExtractSentMessage(t *testing.T) {
 
 	t.Run("unsupported update type", func(t *testing.T) {
 		updates := &tg.UpdatesTooLong{}
-		_, err := extractSentMessage(updates)
+		_, err := c.extractSentMessage(ctx, updates)
 		if err == nil {
 			t.Error("expected error for unsupported type")
 		}
 	})
+}
+
+func TestFormatTime(t *testing.T) {
+	ts := formatTime(1700000000) // 2023-11-14 22:13:20 UTC
+	if ts == "" {
+		t.Error("formatTime returned empty string")
+	}
 }
